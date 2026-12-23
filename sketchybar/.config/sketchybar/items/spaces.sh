@@ -1,6 +1,5 @@
 #!/bin/bash
 
-
 SPACE_COMMANDS=()
 
 # Record what this config is being built for, so monitor_watch.sh can tell
@@ -8,31 +7,13 @@ SPACE_COMMANDS=()
 MONITOR_COUNT=$(monitor_count)
 echo "$MONITOR_COUNT" > "$MONITOR_COUNT_FILE"
 
-for sid in $(aerospace list-workspaces --monitor 1); do
-  SPACE_COMMANDS+=(
-    --add item space.$sid left
-    --subscribe space.$sid aerospace_workspace_change
-    --set space.$sid
-      display=1
-      icon=$sid
-      icon.padding_left=6
-      label.font="sketchybar-app-font:Regular:14.0"
-      label.padding_right=10
-      label.padding_left=0
-      label.y_offset=-1
-      click_script="aerospace workspace $sid"
-      script="$PLUGIN_DIR/space.sh $sid"
-  )
-done
-
-# Handle multi-monitor (assumes main is the external display)
-if [ "$MONITOR_COUNT" -gt 1 ]; then
-  for sid in $(aerospace list-workspaces --monitor 2); do
+# Assumes aerospace's monitor ids line up with sketchybar's display ids.
+for monitor in $(seq 1 "$MONITOR_COUNT"); do
+  for sid in $(aerospace list-workspaces --monitor "$monitor"); do
     SPACE_COMMANDS+=(
       --add item space.$sid left
-      --subscribe space.$sid aerospace_workspace_change
       --set space.$sid
-        display=2
+        display=$monitor
         icon=$sid
         icon.padding_left=6
         label.font="sketchybar-app-font:Regular:14.0"
@@ -40,10 +21,14 @@ if [ "$MONITOR_COUNT" -gt 1 ]; then
         label.padding_left=0
         label.y_offset=-1
         click_script="aerospace workspace $sid"
-        script="$PLUGIN_DIR/space.sh $sid"
     )
   done
-fi
+done
+
+space_style=(
+  drawing=off
+  script="$PLUGIN_DIR/space.sh"
+)
 
 space_separator=(
   icon="􀆊"
@@ -63,8 +48,11 @@ monitor_watch=(
 )
 
 sketchybar "${SPACE_COMMANDS[@]}" \
+           --add item space_style left \
+           --subscribe space_style aerospace_workspace_change \
+           --set space_style "${space_style[@]}" \
            --add item space_separator left \
-           --subscribe space_separator aerospace_workspace_change front_app_switched space_windows_change display_change \
+           --subscribe space_separator aerospace_workspace_change aerospace_windows_change front_app_switched space_windows_change display_change \
            --set space_separator "${space_separator[@]}" \
            --add item monitor_watch left \
            --subscribe monitor_watch display_change system_woke \

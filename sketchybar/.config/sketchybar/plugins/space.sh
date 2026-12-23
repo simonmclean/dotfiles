@@ -1,35 +1,33 @@
-#!/usr/bin/env bash
+#!/bin/bash
 
-source "$CONFIG_DIR/colors.sh" # Loads all defined colors
+# Restyles every workspace item in one sketchybar call.
 
-FOCUSED_WORKSPACE=$(aerospace list-workspaces --focused)
-FOCUSED_MONITOR_WORKSPACES=$(aerospace list-workspaces --monitor focused)
+source "$CONFIG_DIR/colors.sh"
 
-SPACE=()
+FOCUSED=${FOCUSED_WORKSPACE:-$(aerospace list-workspaces --focused)}
+FOCUSED_MONITOR_WORKSPACES=$'\n'"$(aerospace list-workspaces --monitor focused)"$'\n'
 
-if [ "$1" = "$FOCUSED_WORKSPACE" ]; then
-  SPACE+=(
-    background.drawing=on
-    background.color=$ACCENT_COLOR
-    label.color=$ON_ACCENT_COLOR
-    icon.color=$ON_ACCENT_COLOR
+SPACE_COMMANDS=()
+
+for sid in $(aerospace list-workspaces --all); do
+  if [ "$sid" = "$FOCUSED" ]; then
+    BG=$ACCENT_COLOR
+    FG=$ON_ACCENT_COLOR
+  elif [[ $FOCUSED_MONITOR_WORKSPACES == *$'\n'"$sid"$'\n'* ]]; then
+    BG=$BAR_COLOR
+    FG=$ACCENT_COLOR
+  else
+    BG=$BAR_COLOR
+    FG=$ACCENT_COLOR_TRANSPARENT
+  fi
+
+  SPACE_COMMANDS+=(
+    --set space.$sid
+      background.drawing=on
+      background.color=$BG
+      label.color=$FG
+      icon.color=$FG
   )
-elif [[ "$FOCUSED_MONITOR_WORKSPACES" == *"$1"* ]]; then
-  # workspaces in the focused monitor
-  SPACE+=(
-    background.drawing=on
-    background.color=$BAR_COLOR
-    label.color=$ACCENT_COLOR
-    icon.color=$ACCENT_COLOR
-  )
-else
-  # workspaces not in the focused monitor
-  SPACE+=(
-    background.drawing=on
-    background.color=$BAR_COLOR
-    label.color=$ACCENT_COLOR_TRANSPARENT
-    icon.color=$ACCENT_COLOR_TRANSPARENT
-  )
-fi
+done
 
-sketchybar --set $NAME "${SPACE[@]}"
+sketchybar "${SPACE_COMMANDS[@]}"

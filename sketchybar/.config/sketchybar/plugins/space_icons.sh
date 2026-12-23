@@ -1,21 +1,20 @@
 #!/bin/bash
 
+source "$CONFIG_DIR/plugins/icon_map_fn.sh"
+
+WINDOWS=$(aerospace list-windows --all --format '%{workspace}|%{app-name}')
+
 SPACE_LABEL_COMMANDS=()
 
-while read -r workspace; do
-  apps="$(aerospace list-windows --workspace "$workspace" --json | jq -r '.[] | .["app-name"]')"
-
+for workspace in $(aerospace list-workspaces --all); do
   icon_strip=""
-  if [ "${apps}" != "" ]; then
-    while read -r app
-    do
-      icon_strip+=" $($CONFIG_DIR/plugins/icon_map_fn.sh "$app")"
-    done <<< "${apps}"
-  else
-    icon_strip="—"
-  fi
+  while IFS='|' read -r window_workspace app; do
+    [ "$window_workspace" = "$workspace" ] || continue
+    __icon_map "$app"
+    icon_strip+=" $icon_result"
+  done <<< "$WINDOWS"
 
-  SPACE_LABEL_COMMANDS+=(--set space.$workspace label="$icon_strip")
-done <<< "$(aerospace list-workspaces --all)"
+  SPACE_LABEL_COMMANDS+=(--set space.$workspace label="${icon_strip:-—}")
+done
 
 sketchybar "${SPACE_LABEL_COMMANDS[@]}"

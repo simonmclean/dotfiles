@@ -1,11 +1,11 @@
-#!/bin/sh
+#!/bin/bash
 
 source $HOME/.config/bash/theme.sh
 
-PERCENTAGE=$(pmset -g batt | grep -Eo "\d+%" | cut -d% -f1)
-CHARGING=$(pmset -g batt | grep 'AC Power')
+BATT=$(pmset -g batt)
+PERCENTAGE=$(grep -Eo '[0-9]+%' <<< "$BATT" | cut -d% -f1)
 
-if [ $PERCENTAGE = "" ]; then
+if [ -z "$PERCENTAGE" ]; then
   exit 0
 fi
 
@@ -31,12 +31,10 @@ case ${PERCENTAGE} in
     ICON_COLOR=$SYSTEM_HEALTH_STATUS_1
 esac
 
-if [[ $CHARGING != "" ]]; then
+if grep -q 'AC Power' <<< "$BATT"; then
   ICON="􀢋"
 fi
 
-# The item invoking this script (name $NAME) will get its icon and label
-# updated with the current battery status
 battery=(
   icon="$ICON"
   icon.color="$ICON_COLOR"
